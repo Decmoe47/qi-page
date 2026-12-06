@@ -162,7 +162,6 @@ const searchText = group('search-text-fields', 'search', [
     maxLength: 60,
   },
   choose('icon', '搜索图标', [
-    ['search', '放大镜'],
     ['engine', '引擎图标'],
     ['none', '隐藏'],
   ]),
