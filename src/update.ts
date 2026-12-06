@@ -1,8 +1,12 @@
 const API_URL =
   'https://api.github.com/repos/Decmoe47/qi-page/releases/latest'
+const FALLBACK_URL =
+  'https://data.jsdelivr.com/v1/packages/gh/Decmoe47/qi-page'
 const RELEASES_URL = 'https://github.com/Decmoe47/qi-page/releases/latest'
 const CACHE_KEY = 'qi.update-check.v1'
+const ATTEMPT_KEY = 'qi.update-check.attempt'
 const CHECK_INTERVAL = 7 * 24 * 60 * 60 * 1000
+const RETRY_INTERVAL = 6 * 60 * 60 * 1000
 
 export type UpdateInfo = {
   current: string
@@ -12,6 +16,10 @@ export type UpdateInfo = {
   available: boolean
   notified: boolean
 }
+
+export type UpdateCheck =
+  | { ok: true; info: UpdateInfo }
+  | { ok: false; reason: 'rate-limit' | 'network' }
 
 export function currentVersion() {
   return globalThis.chrome?.runtime?.getManifest?.().version ?? '0.2.0'
@@ -34,6 +42,12 @@ function isNewer(latest: string, current: string) {
     if (difference) return difference > 0
   }
   return false
+}
+
+function validVersion(value: unknown) {
+  return typeof value === 'string' && /^\d+(\.\d+)*$/.test(value.trim())
+    ? value.trim()
+    : ''
 }
 
 function readCache(): UpdateInfo | null {
@@ -65,53 +79,105 @@ function readCache(): UpdateInfo | null {
   }
 }
 
+function recentAttempt() {
+  const value = Number(localStorage.getItem(ATTEMPT_KEY))
+  return Number.isFinite(value) && Date.now() - value < RETRY_INTERVAL
+}
+
+function markAttempt() {
+  try {
+    localStorage.setItem(ATTEMPT_KEY, String(Date.now()))
+  } catch {
+    /* An extra request is harmless. */
+  }
+}
+
 export function cachedUpdate() {
   return readCache()
 }
 
-export async function checkForUpdate(
-  force = false,
-): Promise<UpdateInfo | null> {
+async function fromGitHub() {
+  const response = await fetch(API_URL, {
+    headers: { Accept: 'application/vnd.github+json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  })
+  if (response.status === 403 || response.status === 429)
+    throw new Error('rate-limit')
+  if (!response.ok) throw new Error('network')
+  const data = (await response.json()) as {
+    tag_name?: unknown
+    html_url?: unknown
+  }
+  const latest = validVersion(data.tag_name)
+  if (!latest) throw new Error('network')
+  return {
+    latest,
+    url:
+      typeof data.html_url === 'string' &&
+      data.html_url.startsWith('https://github.com/Decmoe47/qi-page/')
+        ? data.html_url
+        : RELEASES_URL,
+  }
+}
+
+async function fromJsDelivr() {
+  const response = await fetch(FALLBACK_URL, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) return null
+  const data = (await response.json()) as {
+    versions?: { version?: unknown }[]
+  }
+  for (const entry of data.versions ?? []) {
+    const version = validVersion(entry?.version)
+    if (version) return { latest: version, url: RELEASES_URL }
+  }
+  return null
+}
+
+export async function checkForUpdate(force = false): Promise<UpdateCheck> {
   const cached = readCache()
   if (!force && cached && Date.now() - cached.checkedAt < CHECK_INTERVAL)
+    return { ok: true, info: cached }
+  if (!force && recentAttempt())
     return cached
+      ? { ok: true, info: cached }
+      : { ok: false, reason: 'network' }
+
+  markAttempt()
+  let release: { latest: string; url: string } | null = null
+  let reason: 'rate-limit' | 'network' = 'network'
   try {
-    const response = await fetch(API_URL, {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as {
-      tag_name?: unknown
-      html_url?: unknown
-    }
-    const latest =
-      typeof data.tag_name === 'string'
-        ? data.tag_name.trim().replace(/^v/i, '')
-        : ''
-    if (!/^\d+(\.\d+)*$/.test(latest)) return null
-    const info: UpdateInfo = {
-      current: currentVersion(),
-      latest,
-      url:
-        typeof data.html_url === 'string' &&
-        data.html_url.startsWith('https://github.com/Decmoe47/qi-page/')
-          ? data.html_url
-          : RELEASES_URL,
-      checkedAt: Date.now(),
-      available: isNewer(latest, currentVersion()),
-      notified: false,
-    }
+    release = await fromGitHub()
+  } catch (error) {
+    reason =
+      error instanceof Error && error.message === 'rate-limit'
+        ? 'rate-limit'
+        : 'network'
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(info))
+      release = await fromJsDelivr()
     } catch {
-      /* The result is still usable for this session. */
+      release = null
     }
-    return info
-  } catch {
-    return null
   }
+  if (!release) return { ok: false, reason }
+
+  const info: UpdateInfo = {
+    current: currentVersion(),
+    latest: release.latest,
+    url: release.url,
+    checkedAt: Date.now(),
+    available: isNewer(release.latest, currentVersion()),
+    notified: false,
+  }
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(info))
+  } catch {
+    /* The result is still usable for this session. */
+  }
+  return { ok: true, info }
 }
 
 export function markNotified(latest: string) {

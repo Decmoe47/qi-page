@@ -163,7 +163,7 @@ const searchText = group('search-text-fields', 'search', [
   },
   choose('icon', '搜索图标', [
     ['search', '放大镜'],
-    ['engine', '引擎首字'],
+    ['engine', '引擎图标'],
     ['none', '隐藏'],
   ]),
   toggle('submit', '显示搜索按钮'),
@@ -201,8 +201,9 @@ const appearanceFields = [
   ]),
   group('component-fields', 'appearance', [
     toggle('brand', '页面标识'),
-    toggle('controls', '操作按钮'),
     toggle('paletteButton', '命令面板按钮'),
+    toggle('settingsButton', '设置按钮'),
+    toggle('wallpaperButton', '切换壁纸按钮'),
     toggle('credit', '壁纸信息'),
     toggle('hints', '快捷键提示'),
   ]),
@@ -245,8 +246,48 @@ const engineDialog = byId<HTMLDialogElement>('engine-dialog')
 const engineForm = byId<HTMLFormElement>('engine-form')
 const engineName = byId<HTMLInputElement>('engine-name')
 const engineUrl = byId<HTMLInputElement>('engine-url')
+const engineIconPreview = byId('engine-icon-preview')
+const engineIconFile = byId<HTMLInputElement>('engine-icon-file')
+const engineIconClear = byId('engine-icon-clear')
 let editEngine: string | undefined
+let editIcon = ''
 let engineOptionsKey = ''
+
+function paintEngineIcon() {
+  engineIconPreview.replaceChildren()
+  engineIconClear.hidden = !editIcon
+  if (!editIcon) {
+    engineIconPreview.innerHTML = icon('image')
+    return
+  }
+  const image = document.createElement('img')
+  image.src = editIcon
+  image.alt = ''
+  engineIconPreview.append(image)
+}
+paintEngineIcon()
+
+async function iconData(file: File) {
+  if (!file.type.startsWith('image/') || file.size > 4 * 1024 * 1024)
+    throw new Error('unsupported')
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    if (!image.naturalWidth) throw new Error('empty')
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 64
+    const context = canvas.getContext('2d')!
+    const scale = Math.min(64 / image.naturalWidth, 64 / image.naturalHeight)
+    const width = image.naturalWidth * scale
+    const height = image.naturalHeight * scale
+    context.drawImage(image, (64 - width) / 2, (64 - height) / 2, width, height)
+    return canvas.toDataURL('image/png')
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
 
 function showEngine(engine?: Engine) {
   if (!engine && config.search.engines.length >= 30) {
@@ -254,6 +295,8 @@ function showEngine(engine?: Engine) {
     return
   }
   editEngine = engine?.id
+  editIcon = engine?.icon ?? ''
+  paintEngineIcon()
   byId('engine-title').textContent = editEngine
     ? '编辑搜索引擎'
     : '添加搜索引擎'
@@ -340,6 +383,22 @@ function updateControls() {
 }
 
 byId('add-engine').onclick = () => showEngine()
+byId('engine-icon-pick').onclick = () => engineIconFile.click()
+engineIconClear.onclick = () => {
+  editIcon = ''
+  paintEngineIcon()
+}
+engineIconFile.onchange = async () => {
+  const file = engineIconFile.files?.[0]
+  engineIconFile.value = ''
+  if (!file) return
+  try {
+    editIcon = await iconData(file)
+    paintEngineIcon()
+  } catch {
+    toast('图片无法读取，请换一张试试。')
+  }
+}
 engineName.oninput = () => engineName.setCustomValidity('')
 engineUrl.oninput = () => engineUrl.setCustomValidity('')
 engineForm.onsubmit = (event) => {
@@ -356,11 +415,12 @@ engineForm.onsubmit = (event) => {
     engineUrl.reportValidity()
     return
   }
-  const engine = {
+  const engine: Engine = {
     id: editEngine ?? 'custom-' + crypto.randomUUID(),
     name,
     url,
   }
+  if (editIcon) engine.icon = editIcon
   if (
     set((value) => {
       const index = value.search.engines.findIndex(
@@ -473,16 +533,14 @@ const checkUpdateButton = byId<HTMLButtonElement>('check-update')
 
 function showUpdate(info: UpdateInfo) {
   updateStatus.hidden = false
+  updateLink.textContent = '打开 Release 页面'
   if (info.available) {
-    updateLink.hidden = false
     updateLink.href = info.url
     updateLink.textContent = '前往下载 v' + info.latest
     updateStatus.textContent =
       '发现新版本 v' + info.latest + '（当前 v' + info.current + '）。'
-  } else {
-    updateLink.hidden = true
+  } else
     updateStatus.textContent = '当前已是最新版本（v' + info.current + '）。'
-  }
 }
 
 const knownUpdate = cachedUpdate()
@@ -494,11 +552,13 @@ checkUpdateButton.onclick = async () => {
   updateStatus.hidden = false
   updateStatus.textContent = '正在检查更新…'
   try {
-    const info = await checkForUpdate(true)
-    if (info) showUpdate(info)
+    const result = await checkForUpdate(true)
+    if (result.ok) showUpdate(result.info)
     else {
-      updateLink.hidden = true
-      updateStatus.textContent = '暂时无法检查更新，请稍后再试。'
+      updateStatus.textContent =
+        result.reason === 'rate-limit'
+          ? 'GitHub 接口暂时拒绝了这次请求（未登录访问有频率限制），可以稍后再试，或直接打开 Release 页面查看。'
+          : '暂时无法连接更新服务，可以稍后再试，或直接打开 Release 页面查看。'
     }
   } finally {
     checkUpdateButton.disabled = false

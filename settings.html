@@ -255,8 +255,7 @@
                 href="https://github.com/Decmoe47/qi-page/releases/latest"
                 target="_blank"
                 rel="noreferrer"
-                hidden
-                >前往下载</a
+                >打开 Release 页面</a
               >
             </div>
             <p class="settings-note" id="update-status" role="status" hidden></p>
@@ -315,8 +314,8 @@
                   <span data-icon="brand"></span>栖页
                 </div>
                 <div class="preview-tools">
-                  <span data-icon="command"></span
-                  ><span data-icon="sliders"></span>
+                  <span class="preview-palette" data-icon="command"></span
+                  ><span class="preview-settings" data-icon="sliders"></span>
                 </div>
                 <div class="tab-clock preview-clock">
                   <time></time>
@@ -334,6 +333,9 @@
                 </div>
                 <div class="preview-credit">
                   <span data-icon="image"></span><span></span>
+                  <div class="preview-wall">
+                    <span data-icon="left"></span><span data-icon="right"></span>
+                  </div>
                 </div>
                 <div class="preview-keys"><kbd>/</kbd><kbd>Alt+K</kbd></div>
               </div>
@@ -391,6 +393,27 @@
         /></label>
         <p class="settings-note" id="engine-help">
           用 <code>{query}</code> 标记关键词的位置。
+        </p>
+        <div class="field">
+          <span>图标</span>
+          <div class="engine-icon-field">
+            <span class="engine-icon-preview" id="engine-icon-preview"></span>
+            <button class="button" type="button" id="engine-icon-pick">
+              上传图片
+            </button>
+            <button
+              class="text-button"
+              type="button"
+              id="engine-icon-clear"
+              hidden
+            >
+              移除
+            </button>
+          </div>
+          <input type="file" id="engine-icon-file" accept="image/*" hidden />
+        </div>
+        <p class="settings-note">
+          图标会压缩成 64×64 保存在本地，只在搜索框左侧显示。
         </p>
         <div class="action-row">
           <button class="button" type="button" data-close>取消</button

@@ -1,4 +1,5 @@
 import { engines, type SearchConfig } from './config'
+import { engineMark } from './engine-icons'
 import { t } from './i18n'
 import { icon } from './ui'
 
@@ -17,7 +18,8 @@ export function searchStyle(
   const input = form.querySelector('input')!
   const badge = form.querySelector<HTMLButtonElement>('.engine-icon')!
   const go = form.querySelector<HTMLButtonElement>('.search-go')!
-  const engine = engineList(options).find((item) => item.id === options.engine)
+  const list = engineList(options)
+  const active = list.find((item) => item.id === options.engine)
   const vars = {
     'search-x': options.x + '%',
     'search-y': options.y + '%',
@@ -52,16 +54,24 @@ export function searchStyle(
   input.placeholder = options.placeholder
   badge.hidden = options.icon === 'none'
   badge.disabled = preview
-  badge.title = (engine?.name ?? t('defaultEngine')) + ' · 切换搜索引擎'
+  const label =
+    options.engine === 'default'
+      ? active
+        ? t('defaultEngine') + '：' + active.name
+        : t('defaultEngine')
+      : (active?.name ?? t('defaultEngine'))
+  badge.title = label + ' · 切换搜索引擎'
   badge.setAttribute('aria-label', badge.title)
   badge.replaceChildren()
-  if (options.icon === 'engine' && engine) {
-    badge.textContent = engine.name[0].toUpperCase()
-    badge.classList.add('engine-letter')
-  } else {
-    badge.innerHTML = icon('search')
-    badge.classList.remove('engine-letter')
-  }
+  badge.classList.remove('engine-letter')
+  if (options.icon === 'engine' && active) {
+    const mark = engineMark(active)
+    if (mark) badge.innerHTML = mark
+    else {
+      badge.textContent = active.name[0].toUpperCase()
+      badge.classList.add('engine-letter')
+    }
+  } else badge.innerHTML = icon('search')
   go.hidden = !options.submit
   container.dataset.mode = options.mode
   container.hidden = options.mode === 'hidden'

@@ -1,8 +1,3 @@
-@property --qi-glow-angle {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 0deg;
-}
 :root {
   font:
     14px/1.5 system-ui,
@@ -190,72 +185,6 @@ kbd {
   );
   transform: translate(-50%, -50%);
   z-index: 2;
-  --qi-glow-angle: 0deg;
-  --qi-glow-paint: conic-gradient(
-    from var(--qi-glow-angle),
-    rgb(150 235 255 / 0.95) 0deg,
-    rgb(120 175 255 / 0.6) 60deg,
-    rgb(180 150 250 / 0.52) 150deg,
-    rgb(240 160 205 / 0.46) 215deg,
-    rgb(240 160 205 / 0.16) 265deg,
-    rgb(150 235 255 / 0.3) 315deg,
-    rgb(150 235 255 / 0.95) 360deg
-  );
-  animation: qi-glow-turn 18s linear infinite;
-  animation-play-state: paused;
-}
-.search-position::before,
-.search-position::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  border-radius: calc(
-    var(--search-radius, 18px) * var(--search-scale) +
-      var(--qi-glow-size)
-  );
-  background: var(--qi-glow-paint);
-  opacity: 0;
-  transition: opacity 560ms ease;
-  z-index: -1;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
-.search-position::before {
-  --qi-glow-size: calc(2px * var(--search-scale));
-  inset: calc(var(--qi-glow-size) * -1);
-  padding: var(--qi-glow-size);
-  filter: blur(calc(1.6px * var(--search-scale)));
-}
-.search-position::after {
-  --qi-glow-size: calc(18px * var(--search-scale));
-  inset: calc(var(--qi-glow-size) * -1);
-  padding: var(--qi-glow-size);
-  filter: blur(calc(16px * var(--search-scale)));
-}
-.search-position:focus-within {
-  animation-play-state: running;
-}
-.search-position:focus-within::before {
-  opacity: 0.8;
-}
-.search-position:focus-within::after {
-  opacity: 0.55;
-}
-@keyframes qi-glow-turn {
-  to {
-    --qi-glow-angle: 360deg;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .search-position:focus-within {
-    animation-play-state: paused;
-  }
 }
 .search-box {
   position: relative;
@@ -276,6 +205,9 @@ kbd {
   backdrop-filter: var(--search-backdrop, none);
   box-shadow: 0 calc(11px * var(--search-scale))
     calc(36px * var(--search-scale)) rgb(6 22 16 / var(--search-shadow, 0.19));
+}
+.search-position:focus-within .search-go {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 @media (forced-colors: active) {
   .search-box:focus-within {
@@ -300,6 +232,10 @@ kbd {
 .search-box input::placeholder {
   color: inherit;
   opacity: 0.65;
+  transition: opacity 150ms ease;
+}
+.search-position:focus-within .search-box input::placeholder {
+  opacity: 0;
 }
 .search-box button {
   display: grid;
@@ -321,11 +257,22 @@ kbd {
   height: calc(19px * var(--search-scale));
 }
 .search-box .search-go {
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: transparent;
+  transition: background-color 150ms ease;
 }
 .search-box .engine-letter {
   font-size: max(8px, calc(17px * var(--search-scale)));
   font-weight: 700;
+}
+.search-box .engine-mark,
+.search-box .engine-icon > svg {
+  display: block;
+  width: calc(19px * var(--search-scale));
+  height: calc(19px * var(--search-scale));
+  object-fit: contain;
+}
+.search-box .engine-mark {
+  border-radius: calc(5px * var(--search-scale));
 }
 .toast {
   position: fixed;

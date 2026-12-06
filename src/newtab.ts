@@ -50,7 +50,10 @@ function label(
         : activeSource === 'directory'
           ? t('directory')
           : t('uploads'))
-  visible(byId('wall-switch'), config.appearance.controls && count > 1)
+  visible(
+    byId('wall-switch'),
+    config.appearance.wallpaperButton && count > 1,
+  )
   visible(reconnectButton, canReconnect)
 }
 
@@ -149,11 +152,12 @@ async function render(first = false) {
     document.addEventListener('keydown', shortcutKey)
   else document.removeEventListener('keydown', shortcutKey)
   visible(byId('brand'), current.appearance.brand)
-  visible(byId('top-controls'), current.appearance.controls)
   visible(
-    byId('open-palette'),
-    current.appearance.controls && current.appearance.paletteButton,
+    byId('top-controls'),
+    current.appearance.paletteButton || current.appearance.settingsButton,
   )
+  visible(byId('open-palette'), current.appearance.paletteButton)
+  visible(byId('open-settings'), current.appearance.settingsButton)
   visible(byId('wall-credit'), current.appearance.credit)
   const showSearchHint =
     current.shortcuts.enabled &&
@@ -344,10 +348,10 @@ window.addEventListener('pageshow', (event) => {
 })
 
 async function notifyUpdate() {
-  const info = await checkForUpdate()
-  if (!info?.available || info.notified) return
-  markNotified(info.latest)
-  toast('栖页 v' + info.latest + ' 已发布，可在设置中查看更新。')
+  const result = await checkForUpdate()
+  if (!result.ok || !result.info.available || result.info.notified) return
+  markNotified(result.info.latest)
+  toast('栖页 v' + result.info.latest + ' 已发布，可在设置中查看更新。')
 }
 
 const pageUrl = new URL(location.href)
