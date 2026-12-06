@@ -66,7 +66,7 @@
    - Chrome：`chrome://extensions`
    - Edge：`edge://extensions`
 4. 开启「开发者模式」。
-5. 点击「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的文件夹。
+5. 点击「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的整个根文件夹。
 6. 打开新标签页开始使用。如果浏览器询问是否保留新标签页更改，选择保留。
 
 更新时，下载并解压新版本，在扩展管理页面点击「重新加载」即可。
@@ -96,29 +96,8 @@ npm run build
 
 项目使用 TypeScript、原生 DOM、Vite 和 Chrome Extension Manifest V3。
 
-## 发布
-
-发布包由 GitHub Actions 自动构建。版本号以 `package.json` 为准，构建时会同步到扩展 Manifest 和设置页。
-
-准备发布时，在项目根目录执行：
-
-```bash
-npm version patch --no-git-tag-version
-```
-
-这会更新 `package.json` 和 `package-lock.json`。提交版本变更后，为对应版本创建标签并推送：
-
-```bash
-git add package.json package-lock.json
-git commit -m "chore: release v$(node -p "require('./package.json').version")"
-git tag "v$(node -p "require('./package.json').version")"
-git push origin HEAD --follow-tags
-```
-
-推送标签后，GitHub Actions 会检查标签与项目版本是否一致，运行检查和构建，再将 `dist/` 内的扩展文件打包成 ZIP 并附加到 GitHub Release。ZIP 解压后即可直接加载，不需要再进入 `dist/` 子目录。
-
 ## 鸣谢
 
 - [PlainTab](https://github.com/kaininx/PlainTab) — 功能和交互设计参考
 
-内置壁纸「雾湖」由 ImageGen 生成。
+内置壁纸「雾湖」由 GPT Image 2 生成。
