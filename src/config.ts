@@ -67,7 +67,7 @@ export const defaults = {
     openUrl: true,
     history: false,
     autofocus: false,
-    clickFocus: true,
+    clickFocus: false,
   },
   appearance: {
     theme: 'system' as Theme,
@@ -77,6 +77,7 @@ export const defaults = {
     seconds: false,
     timeFormat: '24' as '24' | '12',
     controls: true,
+    paletteButton: true,
     credit: true,
     hints: true,
     clockX: 50,
@@ -281,7 +282,7 @@ export function normalizeConfig(input: unknown): Config {
       openUrl: boolean(s.openUrl, true),
       history: boolean(s.history, false),
       autofocus: boolean(s.autofocus, false),
-      clickFocus: boolean(s.clickFocus, true),
+      clickFocus: boolean(s.clickFocus, false),
     },
     appearance: {
       theme: option(u.theme, 'system', ['system', 'light', 'dark']),
@@ -291,6 +292,7 @@ export function normalizeConfig(input: unknown): Config {
       seconds: boolean(u.seconds, false),
       timeFormat: option(u.timeFormat, '24', ['24', '12']),
       controls: boolean(u.controls, true),
+      paletteButton: boolean(u.paletteButton, true),
       credit: boolean(u.credit, true),
       hints: boolean(u.hints, true),
       clockX: number(u.clockX, 50, 0, 100),

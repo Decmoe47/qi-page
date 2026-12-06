@@ -16,6 +16,12 @@ import {
 } from '../config'
 import { t } from '../i18n'
 import { engineList, HISTORY_KEY } from '../search-style'
+import {
+  cachedUpdate,
+  checkForUpdate,
+  currentVersion,
+  type UpdateInfo,
+} from '../update'
 import { byId, icon, icons, notice } from '../ui'
 import { LIBRARY_KEY } from '../wallpaper/library'
 import { choose, fields, slider, toggle, type Field } from './fields'
@@ -23,8 +29,9 @@ import { preview } from './preview'
 import { wallpapers } from './wallpapers'
 
 icons()
-byId('version').textContent =
-  globalThis.chrome?.runtime?.getManifest?.().version ?? '1.0.3'
+const version = currentVersion()
+byId('version').textContent = version
+byId('current-version').textContent = version
 let config = loadConfig()
 const toast = notice(byId('toast'))
 const live = preview(() => config)
@@ -195,6 +202,7 @@ const appearanceFields = [
   group('component-fields', 'appearance', [
     toggle('brand', '页面标识'),
     toggle('controls', '操作按钮'),
+    toggle('paletteButton', '命令面板按钮'),
     toggle('credit', '壁纸信息'),
     toggle('hints', '快捷键提示'),
   ]),
@@ -456,6 +464,45 @@ byId('reset-config').onclick = async () => {
     updateControls()
     wall.refresh()
     toast('已恢复默认设置。')
+  }
+}
+
+const updateLink = byId<HTMLAnchorElement>('update-link')
+const updateStatus = byId('update-status')
+const checkUpdateButton = byId<HTMLButtonElement>('check-update')
+
+function showUpdate(info: UpdateInfo) {
+  updateStatus.hidden = false
+  if (info.available) {
+    updateLink.hidden = false
+    updateLink.href = info.url
+    updateLink.textContent = '前往下载 v' + info.latest
+    updateStatus.textContent =
+      '发现新版本 v' + info.latest + '（当前 v' + info.current + '）。'
+  } else {
+    updateLink.hidden = true
+    updateStatus.textContent = '当前已是最新版本（v' + info.current + '）。'
+  }
+}
+
+const knownUpdate = cachedUpdate()
+if (knownUpdate?.available) showUpdate(knownUpdate)
+
+checkUpdateButton.onclick = async () => {
+  checkUpdateButton.disabled = true
+  checkUpdateButton.textContent = '检查中…'
+  updateStatus.hidden = false
+  updateStatus.textContent = '正在检查更新…'
+  try {
+    const info = await checkForUpdate(true)
+    if (info) showUpdate(info)
+    else {
+      updateLink.hidden = true
+      updateStatus.textContent = '暂时无法检查更新，请稍后再试。'
+    }
+  } finally {
+    checkUpdateButton.disabled = false
+    checkUpdateButton.textContent = '检查更新'
   }
 }
 

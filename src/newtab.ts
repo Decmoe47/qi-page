@@ -10,6 +10,7 @@ import {
   type ShortcutAction,
 } from './config'
 import { t } from './i18n'
+import { checkForUpdate, markNotified } from './update'
 import { byId, icons, notice, visible } from './ui'
 import { builtInSize, builtInUrl, wallpaperView } from './wallpaper/image'
 import type { localTab } from './wallpaper/local-tab'
@@ -149,6 +150,10 @@ async function render(first = false) {
   else document.removeEventListener('keydown', shortcutKey)
   visible(byId('brand'), current.appearance.brand)
   visible(byId('top-controls'), current.appearance.controls)
+  visible(
+    byId('open-palette'),
+    current.appearance.controls && current.appearance.paletteButton,
+  )
   visible(byId('wall-credit'), current.appearance.credit)
   const showSearchHint =
     current.shortcuts.enabled &&
@@ -338,6 +343,13 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) local?.visibility()
 })
 
+async function notifyUpdate() {
+  const info = await checkForUpdate()
+  if (!info?.available || info.notified) return
+  markNotified(info.latest)
+  toast('栖页 v' + info.latest + ' 已发布，可在设置中查看更新。')
+}
+
 const pageUrl = new URL(location.href)
 const wantsFocus =
   pageUrl.protocol === 'chrome-extension:' &&
@@ -355,4 +367,5 @@ if (wantsFocus && !pageUrl.searchParams.has('search-focus')) {
 } else {
   icons()
   void render(true)
+  window.setTimeout(() => void notifyUpdate(), 4000)
 }
