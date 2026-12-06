@@ -43,9 +43,30 @@ export function readFolder() {
 }
 
 export async function requestFolderAccess(folder: Folder) {
-  const permission = await folder.handle.requestPermission({ mode: 'read' })
+  // Chromium keeps one pending request per origin: a request whose prompt was
+  // ignored never settles, and the next click on the same button then does
+  // nothing. Time-box each attempt and reject concurrent ones instead of
+  // queueing behind a stuck request.
+  const permission = await withPermissionSlot(() =>
+    Promise.race([folder.handle.requestPermission({ mode: 'read' }), later()]),
+  )
   if (permission === 'granted') signal()
   return permission
+}
+
+function later() {
+  return new Promise<PermissionState>((resolve) => {
+    setTimeout(() => resolve('prompt'), 60_000)
+  })
+}
+
+async function withPermissionSlot(run: () => Promise<PermissionState>) {
+  if (!navigator.locks) return run()
+  return navigator.locks.request(
+    'qi:folder-permission',
+    { ifAvailable: true },
+    (lock) => (lock ? run() : 'prompt'),
+  )
 }
 
 export async function pickFolder() {

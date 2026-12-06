@@ -67,6 +67,7 @@ export const defaults = {
     openUrl: true,
     history: false,
     autofocus: false,
+    clickFocus: true,
   },
   appearance: {
     theme: 'system' as Theme,
@@ -85,7 +86,7 @@ export const defaults = {
   shortcuts: {
     enabled: true,
     palette: 'Alt+K',
-    search: '/',
+    search: 'Space',
     next: 'Alt+]',
     previous: 'Alt+[',
     settings: 'Alt+,',
@@ -174,12 +175,13 @@ export function normalizeShortcut(value: string) {
     'End',
     'PageUp',
     'PageDown',
+    'Space',
   ]
   const namedKey = named.find(
     (name) => name.toLowerCase() === key.toLowerCase(),
   )
   if (!namedKey && !/^[a-z\d/,.;\[\]'`\\=-]$/i.test(key)) return
-  if (!mods.length && key !== '/') return
+  if (!mods.length && key !== '/' && namedKey !== 'Space') return
   return [
     ...known
       .filter((mod) => mods.includes(mod))
@@ -279,6 +281,7 @@ export function normalizeConfig(input: unknown): Config {
       openUrl: boolean(s.openUrl, true),
       history: boolean(s.history, false),
       autofocus: boolean(s.autofocus, false),
+      clickFocus: boolean(s.clickFocus, true),
     },
     appearance: {
       theme: option(u.theme, 'system', ['system', 'light', 'dark']),
