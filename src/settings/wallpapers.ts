@@ -362,7 +362,9 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
     byId('library-title').textContent =
       list.folder?.handle.name ?? (directory ? '本地文件夹' : '本地图片')
     byId('library-status').textContent =
-      list.issue ?? list.entries.length + ' 张图片'
+      list.folder && list.issue === t('folderPermission')
+        ? t('folderPermissionLongTerm')
+        : list.issue ?? list.entries.length + ' 张图片'
     refreshButton.disabled = !list.folder
     visible(byId('forget-directory'), !!list.folder)
     visible(
@@ -463,7 +465,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
     if (!folder) return
     try {
       const permission = await requestFolderAccess(folder)
-      if (permission !== 'granted') toast(t('folderPermission'))
+      if (permission !== 'granted') toast(t('folderPermissionAgain'))
       refreshSafely(true)
     } catch {
       toast(t('folderPermission'))

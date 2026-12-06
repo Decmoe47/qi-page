@@ -179,7 +179,8 @@ const searchFields = [
   group('search-behavior-fields', 'search', [
     toggle('openUrl', '识别网址并直接打开'),
     toggle('newTab', '在新标签页打开结果'),
-    toggle('autofocus', '打开页面时聚焦搜索框'),
+    toggle('autofocus', '打开页面时聚焦搜索框（地址栏会显示扩展地址）'),
+    toggle('clickFocus', '点击页面空白处聚焦搜索框'),
     toggle('history', '记录本地搜索历史'),
   ]),
 ]

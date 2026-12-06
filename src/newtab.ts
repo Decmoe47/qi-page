@@ -163,7 +163,9 @@ async function render(first = false) {
   visible(byId('hint-search'), showSearchHint)
   visible(byId('hint-palette'), showPaletteHint)
   byId('hint-search').querySelector('kbd')!.textContent =
-    current.shortcuts.search
+    current.shortcuts.search === 'Space'
+      ? '空格'
+      : current.shortcuts.search
   byId('hint-palette').querySelector('kbd')!.textContent =
     current.shortcuts.palette
 
@@ -244,15 +246,24 @@ async function render(first = false) {
 byId('open-palette').onclick = byId('hint-palette').onclick = () =>
   invoke('palette')
 byId('hint-search').onclick = () => invoke('search')
+const inert =
+  'a, button, input, label, select, summary, textarea, [contenteditable], [role="button"]'
+document.addEventListener('click', (event) => {
+  if (event.button !== 0 || !searchUI || !config.search.clickFocus) return
+  if (document.querySelector('dialog[open]')) return
+  const target = event.target as Element | null
+  if (!target || target.closest(inert)) return
+  searchUI.focus()
+})
 byId('wall-next').onclick = () => invoke('next')
 byId('wall-prev').onclick = () => invoke('previous')
 reconnectButton.onclick = async () => {
   if (!local) return
   reconnectButton.disabled = true
   try {
-    if (!(await local.reconnect())) toast(t('folderPermission'))
+    if (!(await local.reconnect())) toast(t('folderPermissionAgain'))
   } catch {
-    toast(t('folderPermission'))
+    toast(t('folderPermissionAgain'))
   } finally {
     reconnectButton.disabled = false
   }
@@ -268,7 +279,9 @@ function shortcutKey(event: KeyboardEvent) {
     return
   const key = ['Control', 'Alt', 'Meta', 'Shift'].includes(event.key)
     ? ''
-    : event.key
+    : event.code === 'Space'
+      ? 'Space'
+      : event.key
   const shortcut = normalizeShortcut(
     [
       event.ctrlKey && 'Ctrl',
@@ -293,7 +306,9 @@ function shortcutKey(event: KeyboardEvent) {
     !event.ctrlKey &&
     !event.altKey &&
     !event.metaKey &&
-    (event.target as HTMLElement).closest('input, textarea, [contenteditable]')
+    (event.target as HTMLElement).closest(
+      'input, textarea, select, button, a, [contenteditable], [role="button"]',
+    )
   )
     return
   event.preventDefault()
@@ -324,16 +339,17 @@ window.addEventListener('pageshow', (event) => {
 })
 
 const pageUrl = new URL(location.href)
-if (
+const wantsFocus =
   pageUrl.protocol === 'chrome-extension:' &&
   config.search.autofocus &&
   config.search.mode !== 'hidden' &&
   initialNavigation?.type === 'navigate' &&
-  !document.hidden &&
-  !pageUrl.searchParams.has('search-focus')
-) {
-  // Chromium gives the omnibox focus on the override URL. A same-origin
-  // replacement hands focus to the document without adding a history entry.
+  !document.hidden
+if (wantsFocus && !pageUrl.searchParams.has('search-focus')) {
+  // Chromium keeps keyboard focus in the omnibox until the document commits a
+  // navigation, so typing straight into the search box needs a navigation of
+  // its own. The address bar then shows this extension URL; keeping it empty
+  // and taking the keystrokes are mutually exclusive.
   pageUrl.searchParams.set('search-focus', '1')
   location.replace(pageUrl.href)
 } else {
