@@ -206,9 +206,14 @@ kbd {
   box-shadow: 0 calc(11px * var(--search-scale))
     calc(36px * var(--search-scale)) rgb(6 22 16 / var(--search-shadow, 0.19));
 }
-.search-box:focus-within {
-  outline: 2px solid #b4d3b6;
-  outline-offset: 2px;
+.search-position:focus-within .search-go {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+@media (forced-colors: active) {
+  .search-box:focus-within {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 .search-box input {
   color: inherit;
@@ -227,6 +232,10 @@ kbd {
 .search-box input::placeholder {
   color: inherit;
   opacity: 0.65;
+  transition: opacity 150ms ease;
+}
+.search-position:focus-within .search-box input::placeholder {
+  opacity: 0;
 }
 .search-box button {
   display: grid;
@@ -248,11 +257,22 @@ kbd {
   height: calc(19px * var(--search-scale));
 }
 .search-box .search-go {
-  background: color-mix(in srgb, currentColor 9%, transparent);
+  background: transparent;
+  transition: background-color 150ms ease;
 }
 .search-box .engine-letter {
   font-size: max(8px, calc(17px * var(--search-scale)));
   font-weight: 700;
+}
+.search-box .engine-mark,
+.search-box .engine-icon > svg {
+  display: block;
+  width: calc(19px * var(--search-scale));
+  height: calc(19px * var(--search-scale));
+  object-fit: contain;
+}
+.search-box .engine-mark {
+  border-radius: calc(5px * var(--search-scale));
 }
 .toast {
   position: fixed;

@@ -29,7 +29,18 @@ export function preview(getConfig: () => Config) {
     view.update(config.wallpaper, currentEntry?.cropId ?? 'builtin')
     searchStyle(search, config.search, true)
     visible(screen.querySelector<HTMLElement>('.preview-brand')!, app.brand)
-    visible(screen.querySelector<HTMLElement>('.preview-tools')!, app.controls)
+    visible(
+      screen.querySelector<HTMLElement>('.preview-palette')!,
+      app.paletteButton,
+    )
+    visible(
+      screen.querySelector<HTMLElement>('.preview-settings')!,
+      app.settingsButton,
+    )
+    visible(
+      screen.querySelector<HTMLElement>('.preview-wall')!,
+      app.wallpaperButton,
+    )
     visible(clock, app.clock)
     visible(credit, app.credit)
     const keys = screen.querySelector<HTMLElement>('.preview-keys')!

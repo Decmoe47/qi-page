@@ -39,7 +39,7 @@
             ><span data-icon="archive"></span>配置管理</a
           >
         </nav>
-        <div class="sidebar-footer">版本 <span id="version">1.0.3</span></div>
+        <div class="sidebar-footer">版本 <span id="version">0.2.0</span></div>
       </aside>
       <main class="settings-main" id="settings-main" tabindex="-1">
         <section id="section-wallpaper" class="settings-section">
@@ -241,6 +241,26 @@
             <h1>配置管理</h1>
           </div>
           <div class="setting-card">
+            <div class="card-title"><h2>版本与更新</h2></div>
+            <p class="settings-note">
+              当前版本 <strong id="current-version">0.2.0</strong>。栖页每周会在打开新标签页时自动检查一次新版本，也可以在这里手动检查。
+            </p>
+            <div class="action-row">
+              <button class="button primary" id="check-update" type="button">
+                检查更新
+              </button>
+              <a
+                class="button"
+                id="update-link"
+                href="https://github.com/Decmoe47/qi-page/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+                >打开 Release 页面</a
+              >
+            </div>
+            <p class="settings-note" id="update-status" role="status" hidden></p>
+          </div>
+          <div class="setting-card">
             <div class="card-title"><h2>导入与导出</h2></div>
             <p class="settings-note">
               JSON
@@ -294,8 +314,8 @@
                   <span data-icon="brand"></span>栖页
                 </div>
                 <div class="preview-tools">
-                  <span data-icon="command"></span
-                  ><span data-icon="sliders"></span>
+                  <span class="preview-palette" data-icon="command"></span
+                  ><span class="preview-settings" data-icon="sliders"></span>
                 </div>
                 <div class="tab-clock preview-clock">
                   <time></time>
@@ -313,6 +333,9 @@
                 </div>
                 <div class="preview-credit">
                   <span data-icon="image"></span><span></span>
+                  <div class="preview-wall">
+                    <span data-icon="left"></span><span data-icon="right"></span>
+                  </div>
                 </div>
                 <div class="preview-keys"><kbd>/</kbd><kbd>Alt+K</kbd></div>
               </div>
@@ -370,6 +393,27 @@
         /></label>
         <p class="settings-note" id="engine-help">
           用 <code>{query}</code> 标记关键词的位置。
+        </p>
+        <div class="field">
+          <span>图标</span>
+          <div class="engine-icon-field">
+            <span class="engine-icon-preview" id="engine-icon-preview"></span>
+            <button class="button" type="button" id="engine-icon-pick">
+              上传图片
+            </button>
+            <button
+              class="text-button"
+              type="button"
+              id="engine-icon-clear"
+              hidden
+            >
+              移除
+            </button>
+          </div>
+          <input type="file" id="engine-icon-file" accept="image/*" hidden />
+        </div>
+        <p class="settings-note">
+          图标会压缩成 64×64 保存在本地，只在搜索框左侧显示。
         </p>
         <div class="action-row">
           <button class="button" type="button" data-close>取消</button

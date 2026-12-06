@@ -1,7 +1,12 @@
 export type Source = 'builtin' | 'none' | 'uploads' | 'directory'
 export type Fit = 'cover' | 'contain' | 'fill' | 'center'
 export type Theme = 'system' | 'light' | 'dark'
-export type Engine = { id: string; name: string; url: string }
+export type Engine = {
+  id: string
+  name: string
+  url: string
+  icon?: string
+}
 export type Crop = { top: number; right: number; bottom: number; left: number }
 
 export const CONFIG_KEY = 'qi.config.v1'
@@ -16,11 +21,6 @@ export const engines: Engine[] = [
   },
   { id: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q={query}' },
   { id: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd={query}' },
-  {
-    id: 'duckduckgo',
-    name: 'DuckDuckGo',
-    url: 'https://duckduckgo.com/?q={query}',
-  },
 ]
 
 export const defaults = {
@@ -61,13 +61,13 @@ export const defaults = {
     fontSize: 15,
     text: '#1e3330',
     placeholder: '搜索或输入网址',
-    icon: 'search' as 'search' | 'engine' | 'none',
+    icon: 'engine' as 'search' | 'engine' | 'none',
     submit: true,
     newTab: false,
     openUrl: true,
     history: false,
     autofocus: false,
-    clickFocus: true,
+    clickFocus: false,
   },
   appearance: {
     theme: 'system' as Theme,
@@ -76,7 +76,9 @@ export const defaults = {
     date: true,
     seconds: false,
     timeFormat: '24' as '24' | '12',
-    controls: true,
+    paletteButton: true,
+    settingsButton: true,
+    wallpaperButton: true,
     credit: true,
     hints: true,
     clockX: 50,
@@ -203,9 +205,12 @@ export function normalizeConfig(input: unknown): Config {
       const item = record(entry)
       const id = string(item.id, ''),
         name = string(item.name, '', 40).trim(),
-        url = string(item.url, '', 2048).trim()
-      if (/^custom-[\w-]+$/.test(id) && name && searchUrl(url, 'query'))
-        custom.set(id, { id, name, url })
+        url = string(item.url, '', 2048).trim(),
+        icon = string(item.icon, '', 60000)
+      if (/^custom-[\w-]+$/.test(id) && name && searchUrl(url, 'query')) {
+        const safe = /^data:image\/[\w.+-]+;base64,[\w+/=]+$/.test(icon)
+        custom.set(id, safe ? { id, name, url, icon } : { id, name, url })
+      }
     }
   }
   const crops = Object.fromEntries(
@@ -224,6 +229,7 @@ export function normalizeConfig(input: unknown): Config {
         return Object.values(safe).some(Boolean) ? [[id, safe]] : []
       }),
   )
+  const legacyControls = boolean(u.controls, true)
   return {
     wallpaper: {
       source: option(w.source, d.wallpaper.source, [
@@ -275,13 +281,13 @@ export function normalizeConfig(input: unknown): Config {
       fontSize: number(s.fontSize, 15, 11, 32),
       text: color(s.text, d.search.text),
       placeholder: string(s.placeholder, d.search.placeholder, 60),
-      icon: option(s.icon, 'search', ['search', 'engine', 'none']),
+      icon: option(s.icon, 'engine', ['search', 'engine', 'none']),
       submit: boolean(s.submit, true),
       newTab: boolean(s.newTab, false),
       openUrl: boolean(s.openUrl, true),
       history: boolean(s.history, false),
       autofocus: boolean(s.autofocus, false),
-      clickFocus: boolean(s.clickFocus, true),
+      clickFocus: boolean(s.clickFocus, false),
     },
     appearance: {
       theme: option(u.theme, 'system', ['system', 'light', 'dark']),
@@ -290,7 +296,9 @@ export function normalizeConfig(input: unknown): Config {
       date: boolean(u.date, true),
       seconds: boolean(u.seconds, false),
       timeFormat: option(u.timeFormat, '24', ['24', '12']),
-      controls: boolean(u.controls, true),
+      paletteButton: boolean(u.paletteButton, legacyControls),
+      settingsButton: boolean(u.settingsButton, legacyControls),
+      wallpaperButton: boolean(u.wallpaperButton, legacyControls),
       credit: boolean(u.credit, true),
       hints: boolean(u.hints, true),
       clockX: number(u.clockX, 50, 0, 100),
