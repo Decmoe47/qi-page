@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>新标签页 · 栖页</title>
+  </head>
+  <body class="newtab">
+    <div id="wallpaper" class="wallpaper" aria-hidden="true">
+      <div class="wall-frame"></div>
+    </div>
+    <header class="tab-header">
+      <a id="brand" class="tab-brand" href="./settings.html" title="打开设置">
+        <span class="brand-mark" data-icon="brand"></span><span>栖页</span>
+      </a>
+      <nav id="top-controls" class="tab-actions" aria-label="新标签页工具">
+        <button
+          id="open-palette"
+          class="glass-icon"
+          type="button"
+          aria-label="命令面板"
+          title="命令面板"
+          data-icon="command"
+        ></button>
+        <a
+          class="glass-icon"
+          href="./settings.html"
+          aria-label="设置"
+          title="设置"
+          data-icon="sliders"
+        ></a>
+      </nav>
+    </header>
+    <main class="tab-content">
+      <div id="clock" class="tab-clock" hidden>
+        <time id="time"></time>
+        <p id="date"></p>
+      </div>
+      <div id="search" class="search-position" hidden>
+        <form class="search-box" role="search" autocomplete="off">
+          <button
+            class="engine-icon"
+            type="button"
+            aria-expanded="false"
+            aria-controls="engine-menu"
+          ></button>
+          <input
+            type="text"
+            name="q"
+            aria-label="搜索或输入网址"
+            enterkeyhint="search"
+          />
+          <button
+            class="search-go"
+            type="submit"
+            aria-label="搜索"
+            title="搜索"
+            data-icon="arrow"
+          ></button>
+          <datalist id="search-history"></datalist>
+        </form>
+        <div
+          id="engine-menu"
+          class="engine-menu"
+          aria-label="搜索引擎"
+          hidden
+        ></div>
+      </div>
+    </main>
+    <footer class="tab-footer">
+      <div class="wall-tools">
+        <a
+          id="wall-credit"
+          class="wall-credit"
+          href="./settings.html#wallpaper"
+          title="壁纸设置"
+        >
+          <span data-icon="image"></span
+          ><span class="wall-credit-text"
+            ><strong id="wall-name">雾湖</strong
+            ><small id="wall-kind">内置壁纸</small></span
+          >
+        </a>
+        <button
+          id="folder-reconnect"
+          class="folder-reconnect"
+          type="button"
+          hidden
+        >
+          <span data-icon="folder"></span><span>重新授权</span>
+        </button>
+        <div id="wall-switch" class="wall-switch" hidden>
+          <button
+            id="wall-prev"
+            type="button"
+            data-icon="left"
+            aria-label="上一张壁纸"
+            title="上一张壁纸"
+          ></button>
+          <button
+            id="wall-next"
+            type="button"
+            data-icon="right"
+            aria-label="下一张壁纸"
+            title="下一张壁纸"
+          ></button>
+        </div>
+      </div>
+      <div id="key-hints" class="key-hints" hidden>
+        <button id="hint-search" type="button">
+          <kbd></kbd><span>搜索</span>
+        </button>
+        <button id="hint-palette" type="button">
+          <kbd></kbd><span>命令面板</span>
+        </button>
+      </div>
+    </footer>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="/src/newtab.ts"></script>
+  </body>
+</html>

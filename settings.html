@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>设置 · 栖页</title>
+  </head>
+  <body class="settings">
+    <header class="settings-header">
+      <a class="settings-brand" href="./newtab.html"
+        ><span class="brand-mark" data-icon="brand"></span
+        ><strong>栖页</strong></a
+      >
+      <div class="header-tools">
+        <span id="save-status" class="save-status" role="status"
+          ><span></span>设置自动保存</span
+        >
+        <a class="button" href="./newtab.html"
+          >返回新标签页 <span data-icon="arrow"></span
+        ></a>
+      </div>
+    </header>
+    <div class="settings-layout">
+      <aside class="settings-sidebar">
+        <nav id="sections" aria-label="设置分类">
+          <a href="#wallpaper" data-section="wallpaper"
+            ><span data-icon="image"></span>壁纸</a
+          >
+          <a href="#search" data-section="search"
+            ><span data-icon="search"></span>搜索框</a
+          >
+          <a href="#appearance" data-section="appearance"
+            ><span data-icon="grid"></span>外观</a
+          >
+          <a href="#shortcuts" data-section="shortcuts"
+            ><span data-icon="keyboard"></span>快捷键</a
+          >
+          <a href="#backup" data-section="backup"
+            ><span data-icon="archive"></span>配置管理</a
+          >
+        </nav>
+        <div class="sidebar-footer">版本 <span id="version">1.0.3</span></div>
+      </aside>
+      <main class="settings-main" id="settings-main" tabindex="-1">
+        <section id="section-wallpaper" class="settings-section">
+          <div class="section-heading">
+            <h1>壁纸</h1>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>壁纸来源</h2></div>
+            <div
+              id="sources"
+              class="sources"
+              role="group"
+              aria-label="壁纸来源"
+            >
+              <button type="button" data-source="builtin">
+                <span data-icon="brand"></span>内置壁纸
+              </button>
+              <button type="button" data-source="uploads">
+                <span data-icon="image"></span>本地图片
+              </button>
+              <button type="button" data-source="directory">
+                <span data-icon="folder"></span>文件夹
+              </button>
+              <button type="button" data-source="none">
+                <span data-icon="close"></span>纯色
+              </button>
+            </div>
+            <div id="library-tools" class="library-tools" hidden>
+              <div>
+                <strong id="library-title"></strong
+                ><small id="library-status" role="status"></small>
+              </div>
+              <div class="action-row">
+                <button
+                  class="button"
+                  id="refresh-library"
+                  data-icon="refresh"
+                  type="button"
+                  aria-label="刷新目录"
+                  title="刷新目录"
+                  hidden
+                ></button>
+                <button
+                  class="button"
+                  id="forget-directory"
+                  type="button"
+                  hidden
+                >
+                  断开连接
+                </button>
+                <button class="button" id="reauthorize" type="button" hidden>
+                  重新授权
+                </button>
+                <button class="button primary" id="add-images" type="button">
+                  <span data-icon="plus"></span>添加图片
+                </button>
+                <button
+                  class="button primary"
+                  id="choose-directory"
+                  type="button"
+                >
+                  <span data-icon="folder"></span>选择文件夹
+                </button>
+              </div>
+            </div>
+            <input
+              id="uploads"
+              type="file"
+              accept="image/*,.avif,.jfif,.webp,.apng"
+              multiple
+              hidden
+            />
+            <div
+              id="library-grid"
+              class="library-grid"
+              aria-label="壁纸图片"
+              hidden
+            ></div>
+            <div id="library-pagination" class="pagination" hidden>
+              <button
+                class="button"
+                id="page-prev"
+                data-icon="left"
+                type="button"
+                aria-label="上一页"
+              ></button>
+              <span id="page-number"></span>
+              <button
+                class="button"
+                id="page-next"
+                data-icon="right"
+                type="button"
+                aria-label="下一页"
+              ></button>
+            </div>
+          </div>
+          <div class="setting-card" id="rotation-card">
+            <div class="card-title"><h2>轮换</h2></div>
+            <div class="fields" id="rotation-fields"></div>
+          </div>
+          <div class="setting-card" id="composition-card">
+            <div class="card-title">
+              <h2>画面构图</h2>
+              <button class="text-button" id="reset-placement" type="button">
+                重置构图
+              </button>
+            </div>
+            <div class="fields" id="placement-fields"></div>
+            <details id="crop-details">
+              <summary>裁剪当前图片</summary>
+              <div class="fields" id="crop-fields"></div>
+            </details>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>视觉效果</h2></div>
+            <div class="fields" id="effect-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>遮罩与底色</h2></div>
+            <div class="fields" id="overlay-fields"></div>
+          </div>
+        </section>
+        <section id="section-search" class="settings-section" hidden>
+          <div class="section-heading">
+            <h1>搜索框</h1>
+          </div>
+          <div class="setting-card">
+            <div class="card-title">
+              <h2>搜索引擎</h2>
+              <button class="text-button" id="add-engine" type="button">
+                添加自定义引擎
+              </button>
+            </div>
+            <div class="fields" id="engine-fields"></div>
+            <div id="custom-engines" class="records"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>显示与布局</h2></div>
+            <div class="fields" id="search-layout-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>背景与毛玻璃</h2></div>
+            <div class="fields" id="search-background-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>边框与阴影</h2></div>
+            <div class="fields" id="search-border-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>文字与图标</h2></div>
+            <div class="fields" id="search-text-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title">
+              <h2>搜索行为</h2>
+              <button class="text-button" id="clear-history" type="button">
+                清除本地搜索记录
+              </button>
+            </div>
+            <div class="fields" id="search-behavior-fields"></div>
+          </div>
+        </section>
+        <section id="section-appearance" class="settings-section" hidden>
+          <div class="section-heading">
+            <h1>外观</h1>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>主题</h2></div>
+            <div class="fields" id="theme-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>页面组件</h2></div>
+            <div class="fields" id="component-fields"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>时钟与日期</h2></div>
+            <div class="fields" id="clock-fields"></div>
+          </div>
+        </section>
+        <section id="section-shortcuts" class="settings-section" hidden>
+          <div class="section-heading">
+            <h1>快捷键</h1>
+            <p>在新标签页内使用快捷键，快速打开命令面板或切换壁纸。</p>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>键盘操作</h2></div>
+            <div class="fields" id="key-toggle"></div>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>按键组合</h2></div>
+            <p class="settings-note">
+              可填写 Alt+K、Ctrl+Shift+K 等组合。留空可停用对应快捷键。
+            </p>
+            <div class="fields" id="key-fields"></div>
+          </div>
+        </section>
+        <section id="section-backup" class="settings-section" hidden>
+          <div class="section-heading">
+            <h1>配置管理</h1>
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>导入与导出</h2></div>
+            <p class="settings-note">
+              JSON
+              文件包含外观、裁剪参数、搜索引擎和快捷键等设置。图片文件、文件夹授权和本地搜索记录存放在当前浏览器。
+            </p>
+            <div class="action-row">
+              <button class="button primary" id="export-config" type="button">
+                导出配置</button
+              ><button class="button" id="import-config" type="button">
+                导入配置
+              </button>
+            </div>
+            <input
+              type="file"
+              id="import-input"
+              accept=".json,application/json"
+              hidden
+            />
+          </div>
+          <div class="setting-card">
+            <div class="card-title"><h2>恢复默认</h2></div>
+            <p class="settings-note">
+              将显示和操作设定恢复为初始值，已添加的图片和关联的文件夹会保留。
+            </p>
+            <button class="button danger" id="reset-config" type="button">
+              恢复默认设置
+            </button>
+          </div>
+        </section>
+      </main>
+      <aside class="preview-panel" aria-label="即时预览">
+        <div class="preview-card" id="preview-card">
+          <div class="preview-header">
+            <div><span class="live-dot"></span><strong>即时预览</strong></div>
+            <button
+              class="icon-button"
+              id="expand-preview"
+              type="button"
+              data-icon="expand"
+              aria-label="放大预览"
+              title="放大预览"
+            ></button>
+          </div>
+          <div id="preview-slot">
+            <div class="preview-screen" id="preview-screen">
+              <div class="wallpaper" aria-hidden="true">
+                <div class="wall-frame"></div>
+              </div>
+              <div class="preview-content" aria-hidden="true" inert>
+                <div class="preview-brand">
+                  <span data-icon="brand"></span>栖页
+                </div>
+                <div class="preview-tools">
+                  <span data-icon="command"></span
+                  ><span data-icon="sliders"></span>
+                </div>
+                <div class="tab-clock preview-clock">
+                  <time></time>
+                  <p></p>
+                </div>
+                <div class="search-position">
+                  <form class="search-box">
+                    <button class="engine-icon" type="button"></button
+                    ><input aria-label="搜索预览" readonly /><button
+                      class="search-go"
+                      type="button"
+                      data-icon="arrow"
+                    ></button>
+                  </form>
+                </div>
+                <div class="preview-credit">
+                  <span data-icon="image"></span><span></span>
+                </div>
+                <div class="preview-keys"><kbd>/</kbd><kbd>Alt+K</kbd></div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-caption">
+            <span data-icon="image"></span><span id="preview-name">雾湖</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="preview-dialog" class="settings-dialog preview-dialog">
+      <div class="dialog-heading">
+        <h2>壁纸预览</h2>
+        <button
+          class="icon-button"
+          type="button"
+          data-close
+          data-icon="close"
+          aria-label="关闭预览"
+        ></button>
+      </div>
+      <div id="preview-expanded"></div>
+    </dialog>
+    <dialog id="engine-dialog" class="settings-dialog">
+      <form id="engine-form">
+        <div class="dialog-heading">
+          <h2 id="engine-title">添加搜索引擎</h2>
+          <button
+            class="icon-button"
+            type="button"
+            data-close
+            data-icon="close"
+            aria-label="关闭"
+          ></button>
+        </div>
+        <label class="field"
+          ><span>名称</span
+          ><input
+            id="engine-name"
+            type="text"
+            required
+            maxlength="40"
+            placeholder="例如 Wikipedia"
+        /></label>
+        <label class="field"
+          ><span>搜索网址</span
+          ><input
+            id="engine-url"
+            type="text"
+            required
+            maxlength="2048"
+            placeholder="https://example.com/search?q={query}"
+            aria-describedby="engine-help"
+        /></label>
+        <p class="settings-note" id="engine-help">
+          用 <code>{query}</code> 标记关键词的位置。
+        </p>
+        <div class="action-row">
+          <button class="button" type="button" data-close>取消</button
+          ><button class="button primary" type="submit">保存引擎</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm-dialog" class="settings-dialog">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-message" class="settings-note"></p>
+        <div class="action-row">
+          <button class="button" value="cancel" autofocus>取消</button
+          ><button
+            class="button danger"
+            value="accept"
+            id="confirm-action"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="/src/settings/index.ts"></script>
+  </body>
+</html>

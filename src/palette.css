@@ -1,0 +1,74 @@
+.palette {
+  width: min(550px, calc(100vw - 32px));
+  margin: clamp(40px, 19vh, 180px) auto auto;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0;
+  box-shadow: 0 24px 80px #06110e5c;
+}
+.palette::backdrop {
+  background: #101c1970;
+}
+.palette-input {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.palette-input input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+}
+.palette-list {
+  padding: 8px;
+  overflow: auto;
+  max-height: min(360px, 45vh);
+}
+.palette-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+}
+.palette-list button[aria-selected='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.palette-list button span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-list p {
+  margin: 14px;
+  color: var(--muted);
+}
+.palette footer {
+  display: flex;
+  gap: 16px;
+  padding: 10px 17px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.palette kbd {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}

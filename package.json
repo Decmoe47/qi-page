@@ -1,0 +1,17 @@
+{
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1"
+  },
+  "name": "qi-page",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "sync-version": "node scripts/sync-version.mjs",
+    "build": "npm run sync-version && npm run check && vite build"
+  },
+  "private": true
+}
