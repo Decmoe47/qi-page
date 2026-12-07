@@ -33,13 +33,17 @@ export function localTab(
   let recoveryFolder: Album['folder']
   let listSize = 0
 
+  function pauseWatching() {
+    stopWatching?.()
+    stopWatching = undefined
+    folderScope = undefined
+  }
+
   function stop() {
     ++generation
     clearTimeout(rotation)
     clearTimeout(resize)
-    stopWatching?.()
-    stopWatching = undefined
-    folderScope = undefined
+    pauseWatching()
     current = undefined
     recoveryFolder = undefined
     listSize = 0
@@ -57,33 +61,36 @@ export function localTab(
     )
   }
 
-  async function refresh(action = 'sync', freshness = 15000) {
+  async function refresh(action = 'sync', scanned?: Album) {
     const request = ++generation
     clearTimeout(rotation)
     const options = settings
     if (!options || !['uploads', 'directory'].includes(options.source)) return
     try {
-      const list = await album(options.source, freshness)
+      const list = scanned ?? (await album(options))
       if (request !== generation) return
       if (
         folderScope !== list.scope ||
         document.hidden ||
         list.issue === t('folderPermission')
-      ) {
-        stopWatching?.()
-        stopWatching = undefined
-        folderScope = undefined
-      }
+      )
+        pauseWatching()
       if (
         list.folder &&
+        list.indexedAt !== undefined &&
         !document.hidden &&
         !stopWatching &&
         list.issue !== t('folderPermission')
       ) {
         folderScope = list.scope
-        stopWatching = watchFolder(list.folder, () => {
-          void refresh('tick', 0)
-        })
+        stopWatching = watchFolder(
+          list.folder,
+          list.indexedAt,
+          options.includeSubfolders,
+          (updated) => {
+            void refresh('tick', updated)
+          },
+        )
       }
 
       listSize = list.entries.length
@@ -127,6 +134,7 @@ export function localTab(
 
       const index = list.entries.indexOf(selected)
       const step = action === 'previous' ? -1 : 1
+      let missingFile = false
       for (let offset = 0; offset < list.entries.length; offset++) {
         const entry =
           list.entries[
@@ -153,8 +161,22 @@ export function localTab(
           label(entry.name, listSize)
           schedule(list.scope)
           return
-        } catch {
+        } catch (error) {
           if (request !== generation) return
+          if (
+            !scanned &&
+            list.folder &&
+            error instanceof DOMException &&
+            error.name === 'NotFoundError'
+          ) {
+            if (!missingFile) {
+              missingFile = true
+              continue
+            }
+            const updated = await album(options, true)
+            if (request === generation) await refresh('sync', updated)
+            return
+          }
         }
       }
 
@@ -175,13 +197,15 @@ export function localTab(
     async reconnect() {
       if (!recoveryFolder) return false
       const permission = await requestFolderAccess(recoveryFolder)
-      await refresh('sync', 0)
+      await refresh()
       return permission === 'granted'
     },
     update(options: SourceConfig, action: string) {
       if (settings?.source !== options.source) {
         stop()
         void view.show()
+      } else if (settings.includeSubfolders !== options.includeSubfolders) {
+        pauseWatching()
       }
       settings = options
       view.update(settings, current?.cropId)
@@ -198,10 +222,8 @@ export function localTab(
       if (document.hidden) {
         clearTimeout(rotation)
         clearTimeout(resize)
-        stopWatching?.()
-        stopWatching = undefined
-        folderScope = undefined
-      } else if (settings) void refresh('tick', 0)
+        pauseWatching()
+      } else if (settings) void refresh('tick')
     },
     stop,
     canSwitch: () => listSize > 1,

@@ -26,6 +26,7 @@ export const engines: Engine[] = [
 export const defaults = {
   wallpaper: {
     source: 'builtin' as Source,
+    includeSubfolders: false,
     order: 'sequence' as 'sequence' | 'random',
     rotation: 'timer' as 'off' | 'timer' | 'newtab',
     minutes: 30,
@@ -217,7 +218,11 @@ export function normalizeConfig(input: unknown): Config {
     Object.entries(record(w.crops))
       .slice(0, 2000)
       .flatMap(([id, item]) => {
-        if (id !== 'builtin' && !/^(upload|folder):.{1,600}$/s.test(id))
+        if (
+          id !== 'builtin' &&
+          !/^upload:.{1,600}$/s.test(id) &&
+          !/^folder:.{1,32768}$/s.test(id)
+        )
           return []
         const crop = record(item)
         const safe = {
@@ -238,6 +243,10 @@ export function normalizeConfig(input: unknown): Config {
         'uploads',
         'directory',
       ]),
+      includeSubfolders: boolean(
+        w.includeSubfolders,
+        d.wallpaper.includeSubfolders,
+      ),
       order: option(w.order, d.wallpaper.order, ['sequence', 'random']),
       rotation: option(w.rotation, d.wallpaper.rotation, [
         'off',
