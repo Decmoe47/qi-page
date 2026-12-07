@@ -21,7 +21,7 @@ import {
   type Album,
   type Entry,
 } from '../wallpaper/library'
-import { choose, fields, slider } from './fields'
+import { choose, fields, slider, toggle } from './fields'
 
 type Options = {
   get: () => Config
@@ -36,6 +36,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
   const grid = byId('library-grid')
   const upload = byId<HTMLInputElement>('uploads')
   const libraryTools = byId('library-tools')
+  const directoryFields = byId('directory-fields')
   const sources = byId('sources')
   const refreshButton = byId<HTMLButtonElement>('refresh-library')
   const permissionButton = byId<HTMLButtonElement>('reauthorize')
@@ -63,6 +64,19 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
     )
       updateControls()
   }
+  const directoryOptions = fields(
+    'directory-fields',
+    [toggle('includeSubfolders', '扫描子文件夹')],
+    (_, value) => {
+      if (
+        set((config) => {
+          config.wallpaper.includeSubfolders = value === true
+        })
+      )
+        refreshSafely(true)
+      else updateControls()
+    },
+  )
   const rotation = fields(
     'rotation-fields',
     [
@@ -146,6 +160,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
         'aria-pressed',
         String(button.dataset.source === options.source),
       )
+    directoryOptions.update(options)
     rotation.update(options)
     rotation.disabled('minutes', options.rotation !== 'timer')
     placement.update(options)
@@ -308,17 +323,24 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
     watched = undefined
   }
 
-  async function refresh(force = false) {
+  async function refresh(force = false, scanned?: Album) {
     const request = ++revision
-    const source = get().wallpaper.source
+    const options = get().wallpaper
+    const source = options.source
     const local = source === 'uploads' || source === 'directory'
     const directory = source === 'directory'
+    const modeChanged =
+      directory &&
+      current?.folder &&
+      current.includeSubfolders !== options.includeSubfolders
     visible(libraryTools, local)
-    if (shownSource !== source) {
+    visible(directoryFields, directory)
+    if (shownSource !== source || modeChanged) {
       visible(grid, false)
       visible(byId('library-pagination'), false)
       shownSource = source
     }
+    if (modeChanged) releaseGallery()
     visible(addButton, source === 'uploads')
     visible(chooseButton, directory)
     visible(refreshButton, directory)
@@ -326,7 +348,8 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
       visible(byId('forget-directory'), false)
       visible(permissionButton, false)
     }
-    if (source !== 'directory') pause()
+    if (!directory || current?.includeSubfolders !== options.includeSubfolders)
+      pause()
     if (!local) {
       current = selected = undefined
       activeCrop = source === 'builtin' ? 'builtin' : undefined
@@ -336,26 +359,37 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
       return
     }
 
-    const list = await album(source, force ? 0 : 15000)
+    if (directory && force)
+      byId('library-status').textContent = '正在扫描文件夹…'
+    const list = scanned ?? (await album(options, force))
     if (request !== revision) return
-    if (current?.scope !== list.scope) page = 0
+    if (
+      current?.scope !== list.scope ||
+      current.includeSubfolders !== list.includeSubfolders
+    )
+      page = 0
     current = list
     if (watched !== list.scope || list.issue === t('folderPermission')) pause()
     if (
       list.folder &&
-      list.issue !== t('folderPermission') &&
+      list.indexedAt !== undefined &&
       !watcher &&
       !document.hidden
     ) {
-      watcher = watchFolder(list.folder, () => {
-        void refresh(true).catch(() => toast(t('imageUnavailable')))
-      })
+      watcher = watchFolder(
+        list.folder,
+        list.indexedAt,
+        options.includeSubfolders,
+        (updated) => {
+          void refresh(false, updated).catch(() => toast(t('imageUnavailable')))
+        },
+      )
       watched = list.scope
     }
+    const selectedId = state(list.scope).id
     selected =
-      list.entries.find((entry) => entry.id === state(list.scope).id) ??
-      list.entries[0]
-    if (selected && !state(list.scope).id)
+      list.entries.find((entry) => entry.id === selectedId) ?? list.entries[0]
+    if (selected && selected.id !== selectedId)
       await select(list, get().wallpaper, 'sync')
     if (request !== revision) return
     activeCrop = selected?.cropId
@@ -372,7 +406,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
       !!list.folder && list.issue === t('folderPermission'),
     )
     updateControls()
-    void gallery(list, force)
+    void gallery(list, force || !!scanned)
     await show(list, selected)
   }
 
@@ -425,8 +459,9 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
           /* Continue the batch. */
         }
       }
-      if (first && get().wallpaper.source === 'uploads') {
-        const list = await album('uploads')
+      const options = get().wallpaper
+      if (first && options.source === 'uploads') {
+        const list = await album(options)
         if (get().wallpaper.source === 'uploads')
           await select(list, get().wallpaper, 'id:' + first.id)
       }
@@ -502,7 +537,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
       get().wallpaper.source === 'directory' ||
       get().wallpaper.source === 'uploads'
     )
-      refreshSafely(true)
+      refreshSafely()
   })
   window.addEventListener('focus', () => {
     if (watched && get().wallpaper.source === 'directory') refreshSafely()

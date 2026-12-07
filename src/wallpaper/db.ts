@@ -93,12 +93,6 @@ export async function write(
   })
 }
 
-export function put(name: StoreName, key: string, value: unknown) {
-  return write([name], (tx) => {
-    tx.objectStore(name).put(value, key)
-  })
-}
-
 export function exclusive<T>(name: string, action: () => Promise<T>) {
   return navigator.locks.request('qi:' + name, action)
 }

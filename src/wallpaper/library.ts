@@ -1,12 +1,13 @@
-import { type Source, type SourceConfig, STATE_KEY } from '../config'
+import { type SourceConfig, STATE_KEY } from '../config'
 import { t } from '../i18n'
-import { cacheImage, exclusive, newestCached, put, read, write } from './db'
+import { cacheImage, exclusive, newestCached, read, write } from './db'
 import { blobDisplay, type Asset } from './image'
 import { optimize } from './encode'
 
 export const LIBRARY_KEY = 'qi.library.v1'
 const imageName = /\.(apng|avif|bmp|gif|ico|jpe?g|jfif|png|webp)$/i
 const collator = new Intl.Collator('zh-CN', { numeric: true })
+const folderCheckInterval = 60_000
 
 type ReadOptions = { mode: 'read' }
 export interface LocalFolder extends FileSystemDirectoryHandle {
@@ -14,11 +15,15 @@ export interface LocalFolder extends FileSystemDirectoryHandle {
   queryPermission(options: ReadOptions): Promise<PermissionState>
 }
 type Folder = { id: string; handle: LocalFolder }
+type FolderIndex = { at: number; names: string[] }
+type SavedFolderIndex = FolderIndex | { at: number; entries: Entry[] }
 export type Entry = { id: string; name: string; cropId: string }
 export type Album = {
   scope: string
   entries: Entry[]
   folder?: Folder
+  includeSubfolders?: boolean
+  indexedAt?: number
   permission?: PermissionState
   issue?: string
 }
@@ -28,7 +33,6 @@ type RotationState = {
   at: number
   previous?: string
 }
-type Pick = 'sync' | 'startup' | 'tick' | 'next' | 'previous' | string
 
 const uploadEntry = (id: string, name: string) => ({ id, name, cropId: id })
 const folderEntry = (folderId: string, name: string) => ({
@@ -117,7 +121,77 @@ export async function removeUpload(id: string) {
   signal()
 }
 
-export async function album(source: Source, freshness = 15000): Promise<Album> {
+async function readFolderIndex(key: string): Promise<FolderIndex | undefined> {
+  const saved = await read<SavedFolderIndex>('folder', key)
+  if (!saved || 'names' in saved) return saved
+  return { at: saved.at, names: saved.entries.map((entry) => entry.name) }
+}
+
+async function scanFolder(
+  folder: Folder,
+  key: string,
+  includeSubfolders: boolean,
+  after?: number,
+) {
+  return exclusive('index:' + key, async () => {
+    const existing = await readFolderIndex(key)
+    if (existing && (after === undefined || existing.at >= after))
+      return existing
+
+    // Use the start time so a change reported during this scan can trigger another.
+    const at = Date.now()
+    const names: string[] = []
+    const missing = new Set(existing?.names)
+    async function visit(directory: FileSystemDirectoryHandle, prefix: string) {
+      for await (const entry of directory.values()) {
+        if (entry.kind === 'file' && imageName.test(entry.name)) {
+          const path = prefix + entry.name
+          names.push(path)
+          missing.delete(path)
+        } else if (entry.kind === 'directory' && includeSubfolders) {
+          try {
+            await visit(
+              entry as FileSystemDirectoryHandle,
+              prefix + entry.name + '/',
+            )
+          } catch (error) {
+            // A nested directory can disappear or become unreadable during a scan.
+            if (
+              !(error instanceof DOMException) ||
+              (error.name !== 'NotFoundError' && error.name !== 'NotAllowedError')
+            )
+              throw error
+          }
+        }
+      }
+    }
+    await visit(folder.handle, '')
+    const changed =
+      !existing || names.length !== existing.names.length || missing.size > 0
+    const index = {
+      at,
+      names: changed ? names.sort(collator.compare) : existing.names,
+    }
+    let saved = false
+    await write(['folder'], (tx) => {
+      const store = tx.objectStore('folder')
+      const active = store.get('active')
+      active.onsuccess = () => {
+        // A folder switch or disconnect can finish while the enumeration runs.
+        if ((active.result as Folder | undefined)?.id !== folder.id) return
+        store.put(index, key)
+        saved = true
+      }
+    })
+    if (saved && existing && changed) signal()
+    return saved ? index : undefined
+  })
+}
+
+export async function album(
+  { source, includeSubfolders }: Pick<SourceConfig, 'source' | 'includeSubfolders'>,
+  force = false,
+): Promise<Album> {
   if (source === 'uploads') {
     const entries = (await read<Entry[]>('metadata')) ?? []
     entries.sort(
@@ -130,52 +204,55 @@ export async function album(source: Source, freshness = 15000): Promise<Album> {
     }
   }
   if (source !== 'directory') return { scope: source, entries: [] }
+  const after = force ? Date.now() : undefined
   const folder = await readFolder()
   if (!folder) return { scope: source, entries: [], issue: '尚未关联文件夹' }
+  return folderAlbum(folder, includeSubfolders, after)
+}
+
+async function folderAlbum(
+  folder: Folder,
+  includeSubfolders: boolean,
+  after?: number,
+): Promise<Album> {
   const scope = 'directory:' + folder.id
+  const key = includeSubfolders ? scope + ':subfolders' : scope
+  const details = { folder, scope, includeSubfolders }
   try {
     const permission = await folder.handle.queryPermission({ mode: 'read' })
     if (permission !== 'granted') {
       return {
-        folder,
-        scope,
+        ...details,
         entries: [],
         permission,
         issue: t('folderPermission'),
       }
     }
-    const entries = await exclusive('index:' + folder.id, async () => {
-      const existing = freshness
-        ? await read<{ at: number; entries: Entry[] }>('folder', scope)
-        : undefined
-      if (existing && Date.now() - existing.at < freshness)
-        return existing.entries
-      const entries: Entry[] = []
-      for await (const file of folder.handle.values()) {
-        if (file.kind === 'file' && imageName.test(file.name))
-          entries.push(folderEntry(folder.id, file.name))
-      }
-      entries.sort((a, b) => collator.compare(a.name, b.name))
-      // Replace the previous directory index to avoid retaining disconnected libraries.
-      if ((await readFolder())?.id === folder.id)
-        await put('folder', scope, { at: Date.now(), entries })
-      return entries
-    })
+    let index = await readFolderIndex(key)
+    if (!index || (after !== undefined && index.at < after))
+      index = await scanFolder(
+        folder,
+        key,
+        includeSubfolders,
+        index ? after : undefined,
+      )
+    if (!index) return { scope, entries: [] }
+    const entries = index.names.map((name) => folderEntry(folder.id, name))
     return {
-      folder,
-      scope,
+      ...details,
       entries,
+      indexedAt: index.at,
       issue: entries.length ? undefined : t('emptyFolder'),
     }
   } catch {
-    return { folder, scope, entries: [], issue: t('folderPermission') }
+    return { ...details, entries: [], issue: t('folderPermission') }
   }
 }
 
 export async function cachedFolderWallpaper(list: Album) {
   if (list.permission !== 'prompt' || !list.folder) return
   const selected = state(list.scope).id
-  if (!selected) return
+  if (!selected || (!list.includeSubfolders && selected.includes('/'))) return
   const prefix = 'display:' + list.scope + ':' + selected + ':'
   const cached = await newestCached<Asset>(prefix, (suffix) =>
     /^\d+:-?\d+:\d+$/.test(suffix),
@@ -233,7 +310,7 @@ function saveSelection(current: RotationState) {
 export async function select(
   list: Album,
   options: SourceConfig,
-  action: Pick,
+  action: string,
   expectedId?: string,
 ) {
   if (!list.entries.length) return undefined
@@ -252,10 +329,9 @@ export async function select(
       manual ||
       (action === 'startup' && options.rotation === 'newtab') ||
       ((action === 'startup' || action === 'tick') && due)
-    const explicit =
-      typeof action === 'string' && action.startsWith('id:')
-        ? entries.find((item) => item.id === action.slice(3))
-        : undefined
+    const explicit = action.startsWith('id:')
+      ? entries.find((item) => item.id === action.slice(3))
+      : undefined
     let entry = explicit ?? entries[Math.max(index, 0)]
     if (!explicit && index >= 0 && advance && entries.length > 1) {
       if (options.order === 'sequence')
@@ -284,7 +360,11 @@ export async function select(
 
 async function fileFor(list: Album, entry: Entry) {
   if (!list.folder) return read<File>('originals', entry.id)
-  const handle = await list.folder.handle.getFileHandle(entry.name)
+  let directory: FileSystemDirectoryHandle = list.folder.handle
+  const parts = entry.id.split('/')
+  const name = parts.pop()!
+  for (const part of parts) directory = await directory.getDirectoryHandle(part)
+  const handle = await directory.getFileHandle(name)
   return handle.getFile()
 }
 
@@ -342,7 +422,12 @@ interface FolderObserver {
 }
 type ObserverConstructor = new (updated: () => void) => FolderObserver
 
-export function watchFolder(folder: Folder, updated: () => void) {
+export function watchFolder(
+  folder: Folder,
+  indexedAt: number,
+  includeSubfolders: boolean,
+  updated: (list: Album) => void,
+) {
   const Observer = (
     globalThis as typeof globalThis & {
       FileSystemObserver?: ObserverConstructor
@@ -350,22 +435,43 @@ export function watchFolder(folder: Folder, updated: () => void) {
   ).FileSystemObserver
   let observed: FolderObserver | undefined
   let debounce = 0
+  let revision = 0
+  let closed = false
+  const check = async (after: number) => {
+    if (closed || document.hidden) return
+    const request = ++revision
+    const list = await folderAlbum(folder, includeSubfolders, after)
+    if (!closed && !document.hidden && request === revision) updated(list)
+  }
   const notify = () => {
     if (document.hidden) return
+    const after = Date.now()
     clearTimeout(debounce)
-    debounce = window.setTimeout(updated, 350)
+    debounce = window.setTimeout(() => void check(after), 350)
   }
   if (Observer) {
     observed = new Observer(notify)
     void observed
-      .observe(folder.handle, { recursive: false })
+      .observe(folder.handle, { recursive: includeSubfolders })
       .catch(() => observed?.disconnect())
   }
-  // A metadata check also covers writes made through another NTFS hard-link path.
-  const timer = window.setInterval(notify, 60000)
+  const staleBefore = () => Date.now() - folderCheckInterval
+  // Give the cached wallpaper and gallery time to load before checking an old index.
+  const initial =
+    indexedAt <= staleBefore()
+      ? window.setTimeout(() => void check(staleBefore()), 500)
+      : 0
+  // The periodic check also covers browsers without an observer and writes
+  // through another NTFS hard-link path.
+  const timer = window.setInterval(
+    () => void check(staleBefore()),
+    folderCheckInterval,
+  )
   return () => {
+    closed = true
     observed?.disconnect()
     clearInterval(timer)
+    clearTimeout(initial)
     clearTimeout(debounce)
   }
 }

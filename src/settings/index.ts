@@ -585,16 +585,21 @@ window.addEventListener('hashchange', () => {
 })
 window.addEventListener('storage', (event) => {
   if (event.key === CONFIG_KEY || event.key === null) {
-    const source = config.wallpaper.source
+    const previous = config.wallpaper
     config = loadConfig()
     updateControls()
-    if (source !== config.wallpaper.source) wall.refresh()
+    if (
+      previous.source !== config.wallpaper.source ||
+      (config.wallpaper.source === 'directory' &&
+        previous.includeSubfolders !== config.wallpaper.includeSubfolders)
+    )
+      wall.refresh()
   }
   if (
     !document.hidden &&
     (event.key === LIBRARY_KEY || event.key === STATE_KEY)
   )
-    wall.refresh(event.key === LIBRARY_KEY)
+    wall.refresh()
 })
 applyTheme(config.appearance.theme)
 route()

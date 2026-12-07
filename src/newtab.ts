@@ -70,7 +70,7 @@ function invoke(action: ShortcutAction) {
       break
     case 'next':
     case 'previous':
-      if (local?.canSwitch()) void local.refresh(action, 0)
+      if (local?.canSwitch()) void local.refresh(action)
       break
     case 'theme': {
       const updated = loadConfig()
@@ -328,12 +328,12 @@ window.addEventListener('storage', (event) => {
   if (event.key === CONFIG_KEY || event.key === null) void render()
   if (local && (event.key === STATE_KEY || event.key === 'qi.library.v1')) {
     if (!document.hidden)
-      void local.refresh('sync', event.key === STATE_KEY ? 15000 : 0)
+      void local.refresh()
   }
 })
 document.addEventListener('visibilitychange', () => local?.visibility())
 window.addEventListener('focus', () => {
-  if (activeSource === 'directory') void local?.refresh('tick', 3000)
+  if (activeSource === 'directory') void local?.refresh('tick')
 })
 window.addEventListener('resize', () => local?.resize(), { passive: true })
 window.addEventListener('pagehide', (event) => {
