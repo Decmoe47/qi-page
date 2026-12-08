@@ -1,4 +1,8 @@
 {
   "extensionName": { "message": "Qi Page · New Tab" },
-  "extensionDescription": { "message": "A new tab with local wallpapers, configurable search and a command palette." }
+  "extensionDescription": { "message": "A new tab with local wallpapers, configurable search and a command palette." },
+  "menuPreviousWallpaper": { "message": "Previous wallpaper" },
+  "menuNextWallpaper": { "message": "Next wallpaper" },
+  "menuSettings": { "message": "Settings" },
+  "menuCopyWallpaperPath": { "message": "Copy absolute wallpaper path" }
 }

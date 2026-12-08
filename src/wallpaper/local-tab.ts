@@ -7,11 +7,13 @@ import {
   cachedFolderWallpaper,
   derivative,
   type Entry,
+  readFolder,
   requestFolderAccess,
   select,
   state,
   watchFolder,
 } from './library'
+import { formatWallpaperPath } from './path'
 
 export function localTab(
   host: HTMLElement,
@@ -29,7 +31,7 @@ export function localTab(
   let resize = 0
   let folderScope: string | undefined
   let stopWatching: (() => void) | undefined
-  let current: Entry | undefined
+  let current: (Entry & { folderId?: string }) | undefined
   let recoveryFolder: Album['folder']
   let listSize = 0
 
@@ -112,7 +114,7 @@ export function localTab(
             try {
               await view.show(cached.asset, cached.entry.cropId)
               if (request !== generation) return
-              current = cached.entry
+              current = { ...cached.entry, folderId: list.folder?.id }
               view.update(settings, current.cropId)
               label(current.name, 0, t('cachedFolderWallpaper'), true)
               return
@@ -156,7 +158,7 @@ export function localTab(
           if (request !== generation) return
           if (offset) await select(list, options, 'id:' + entry.id, selected.id)
           if (request !== generation) return
-          current = entry
+          current = { ...entry, folderId: list.folder?.id }
           view.update(settings, entry.cropId)
           label(entry.name, listSize)
           schedule(list.scope)
@@ -224,6 +226,16 @@ export function localTab(
         clearTimeout(resize)
         pauseWatching()
       } else if (settings) void refresh('tick')
+    },
+    async currentPath() {
+      const image = current
+      if (!image?.folderId) return
+      const folder = await readFolder()
+      if (folder?.id !== image.folderId) return
+      return {
+        path: folder.absolutePath &&
+          formatWallpaperPath(folder.absolutePath, image.id),
+      }
     },
     stop,
     canSwitch: () => listSize > 1,

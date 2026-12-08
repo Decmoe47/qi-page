@@ -1,4 +1,8 @@
 {
   "extensionName": { "message": "栖页 · 新标签页" },
-  "extensionDescription": { "message": "使用本地壁纸、自定义搜索与命令面板的新标签页。" }
+  "extensionDescription": { "message": "使用本地壁纸、自定义搜索与命令面板的新标签页。" },
+  "menuPreviousWallpaper": { "message": "上一张壁纸" },
+  "menuNextWallpaper": { "message": "下一张壁纸" },
+  "menuSettings": { "message": "设置" },
+  "menuCopyWallpaperPath": { "message": "复制当前图片的绝对路径" }
 }

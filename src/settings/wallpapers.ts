@@ -15,12 +15,14 @@ import {
   removeFolder,
   removeUpload,
   requestFolderAccess,
+  saveFolderPath,
   select,
   state,
   watchFolder,
   type Album,
   type Entry,
 } from '../wallpaper/library'
+import { normalizeFolderPath } from '../wallpaper/path'
 import { choose, fields, slider, toggle } from './fields'
 
 type Options = {
@@ -37,6 +39,8 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
   const upload = byId<HTMLInputElement>('uploads')
   const libraryTools = byId('library-tools')
   const directoryFields = byId('directory-fields')
+  const pathForm = byId<HTMLFormElement>('folder-path-form')
+  const pathInput = byId<HTMLInputElement>('folder-path')
   const sources = byId('sources')
   const refreshButton = byId<HTMLButtonElement>('refresh-library')
   const permissionButton = byId<HTMLButtonElement>('reauthorize')
@@ -54,6 +58,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
   let page = 0
   let uploading = false
   let shownSource: Source | undefined
+  let pathFolderId: string | undefined
 
   const common = (key: string, value: unknown, commit: boolean) => {
     if (
@@ -345,6 +350,7 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
     visible(chooseButton, directory)
     visible(refreshButton, directory)
     if (!directory) {
+      visible(pathForm, false)
       visible(byId('forget-directory'), false)
       visible(permissionButton, false)
     }
@@ -363,6 +369,19 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
       byId('library-status').textContent = '正在扫描文件夹…'
     const list = scanned ?? (await album(options, force))
     if (request !== revision) return
+    if (!scanned || pathFolderId !== list.folder?.id) {
+      const savedPath = list.folder?.absolutePath ?? ''
+      if (
+        pathFolderId !== list.folder?.id ||
+        pathInput.value === pathInput.defaultValue
+      ) {
+        pathInput.value = savedPath
+        pathInput.setCustomValidity('')
+      }
+      pathFolderId = list.folder?.id
+      pathInput.defaultValue = savedPath
+      visible(pathForm, !!list.folder)
+    }
     if (
       current?.scope !== list.scope ||
       current.includeSubfolders !== list.includeSubfolders
@@ -493,6 +512,33 @@ export function wallpapers({ get, set, show, toast, confirm }: Options) {
           ? error.message
           : '无法打开文件夹。请尝试选择其他目录。',
       )
+    }
+  }
+  pathInput.oninput = () => pathInput.setCustomValidity('')
+  pathForm.onsubmit = async (event) => {
+    event.preventDefault()
+    const folderId = pathFolderId
+    if (!folderId) return
+    const input = pathInput.value.trim()
+    const path = normalizeFolderPath(input)
+    if (input && !path) {
+      pathInput.setCustomValidity('请输入文件夹的绝对路径。')
+      pathInput.reportValidity()
+      return
+    }
+    try {
+      if (!(await saveFolderPath(folderId, path))) {
+        toast('壁纸文件夹已更换，请重新填写路径。')
+        refreshSafely()
+        return
+      }
+      if (pathFolderId === folderId) {
+        if (pathInput.value.trim() === input) pathInput.value = path ?? ''
+        pathInput.defaultValue = path ?? ''
+      }
+      toast(t('saved'))
+    } catch {
+      toast(t('saveError'))
     }
   }
   permissionButton.onclick = async () => {

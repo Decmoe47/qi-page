@@ -291,6 +291,12 @@
 .field-control :is(select, input[type='text']) {
   max-width: 210px;
 }
+#folder-path-form .button {
+  flex: none;
+}
+#folder-path-form .settings-note {
+  margin: 0 0 10px;
+}
 .field-control input[type='number'] {
   max-width: 86px;
 }
