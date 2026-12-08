@@ -90,6 +90,40 @@ function invoke(action: ShortcutAction) {
   }
 }
 
+async function copyWallpaperPath() {
+  try {
+    const image = await local?.currentPath()
+    if (!image) {
+      toast(t('noWallpaperPath'))
+      return
+    }
+    if (!image.path) {
+      toast(t('wallpaperPathMissing'))
+      return
+    }
+    await navigator.clipboard.writeText(image.path)
+    toast(t('wallpaperPathCopied'))
+  } catch {
+    toast(t('copyWallpaperPathError'))
+  }
+}
+
+globalThis.chrome?.runtime?.onMessage.addListener((message) => {
+  switch (message?.newTabMenu) {
+    case 'copy-wallpaper-path':
+      void copyWallpaperPath()
+      break
+    case 'settings':
+      invoke('settings')
+      break
+    case 'previous':
+    case 'next':
+      if (local?.canSwitch()) invoke(message.newTabMenu)
+      else toast(t('noOtherWallpaper'))
+      break
+  }
+})
+
 async function palette() {
   if (paletteOpening) return
   paletteOpening = true

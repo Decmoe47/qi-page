@@ -14,7 +14,7 @@ export interface LocalFolder extends FileSystemDirectoryHandle {
   requestPermission(options: ReadOptions): Promise<PermissionState>
   queryPermission(options: ReadOptions): Promise<PermissionState>
 }
-type Folder = { id: string; handle: LocalFolder }
+type Folder = { id: string; handle: LocalFolder; absolutePath?: string }
 type FolderIndex = { at: number; names: string[] }
 type SavedFolderIndex = FolderIndex | { at: number; entries: Entry[] }
 export type Entry = { id: string; name: string; cropId: string }
@@ -81,21 +81,39 @@ export async function pickFolder() {
   ).showDirectoryPicker
   if (!picker) throw new Error('当前浏览器未提供文件夹读取功能。')
   const handle = await picker.call(window, { mode: 'read' })
-  const old = await readFolder()
-  const same = old && (await handle.isSameEntry(old.handle).catch(() => false))
-  const folder = { id: same ? old.id : crypto.randomUUID(), handle }
-  await write(['folder'], (tx) => {
-    const store = tx.objectStore('folder')
-    if (!same) store.clear()
-    store.put(folder, 'active')
+  return exclusive('active-folder', async () => {
+    const old = await readFolder()
+    const same = old && (await handle.isSameEntry(old.handle).catch(() => false))
+    const folder: Folder = same
+      ? { ...old, handle }
+      : { id: crypto.randomUUID(), handle }
+    await write(['folder'], (tx) => {
+      const store = tx.objectStore('folder')
+      if (!same) store.clear()
+      store.put(folder, 'active')
+    })
+    signal()
+    return folder
   })
-  signal()
-  return folder
+}
+
+export function saveFolderPath(folderId: string, absolutePath?: string) {
+  return exclusive('active-folder', async () => {
+    const folder = await readFolder()
+    if (folder?.id !== folderId) return false
+    await write(['folder'], (tx) =>
+      tx.objectStore('folder').put({ ...folder, absolutePath }, 'active'),
+    )
+    signal()
+    return true
+  })
 }
 
 export async function removeFolder() {
-  await write(['folder'], (tx) => tx.objectStore('folder').clear())
-  signal()
+  await exclusive('active-folder', async () => {
+    await write(['folder'], (tx) => tx.objectStore('folder').clear())
+    signal()
+  })
 }
 
 export async function addUpload(file: File) {

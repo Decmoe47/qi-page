@@ -11,6 +11,12 @@ const messages = {
   settings: '设置',
   next: '下一张壁纸',
   previous: '上一张壁纸',
+  noOtherWallpaper: '当前没有其他壁纸可切换。',
+  noWallpaperPath: '当前壁纸没有可复制的文件路径。',
+  wallpaperPathMissing:
+    '受浏览器权限限制，请先在「设置 → 壁纸 → 文件夹」手动填写文件夹绝对路径。',
+  wallpaperPathCopied: '已复制当前图片的绝对路径。',
+  copyWallpaperPathError: '复制图片路径失败，请重试。',
   saved: '已保存',
   saveError: '保存失败，请重试。',
   searchError: '搜索未能打开，请检查所选搜索引擎。',
