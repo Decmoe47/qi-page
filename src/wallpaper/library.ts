@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { cacheImage, exclusive, newestCached, read, write } from './db'
 import { blobDisplay, type Asset } from './image'
 import { optimize } from './encode'
+import { draw, remember, startShuffle, type Shuffle } from './shuffle'
 
 export const LIBRARY_KEY = 'qi.library.v1'
 const imageName = /\.(apng|avif|bmp|gif|ico|jpe?g|jfif|png|webp)$/i
@@ -32,6 +33,7 @@ type RotationState = {
   id: string
   at: number
   previous?: string
+  shuffled?: boolean
 }
 
 const uploadEntry = (id: string, name: string) => ({ id, name, cropId: id })
@@ -350,28 +352,38 @@ export async function select(
     const explicit = action.startsWith('id:')
       ? entries.find((item) => item.id === action.slice(3))
       : undefined
-    let entry = explicit ?? entries[Math.max(index, 0)]
-    if (!explicit && index >= 0 && advance && entries.length > 1) {
-      if (options.order === 'sequence')
-        entry =
-          entries[
-            (index + (reverse ? -1 : 1) + entries.length) % entries.length
-          ]
-      else {
-        const previous = reverse
-          ? entries.find((item) => item.id === current.previous)
-          : undefined
-        const offset = 1 + Math.floor(Math.random() * (entries.length - 1))
-        entry = previous ?? entries[(index + offset) % entries.length]
-      }
+    if (!explicit && index >= 0 && (!advance || entries.length === 1))
+      return entries[index]
+
+    // Keep large rounds out of localStorage and cross-tab storage events.
+    const store = list.folder ? 'folder' : 'originals'
+    let shuffle: Shuffle | undefined
+    if (options.order === 'random') {
+      if (current.shuffled) shuffle = await read<Shuffle>(store, 'shuffle')
+      shuffle ??= startShuffle(current.id, current.previous)
     }
-    if (entry.id !== current.id || explicit)
+    let entry = explicit ?? entries[Math.max(index, 0)]
+    if (!explicit && shuffle) {
+      const previous = reverse
+        ? entries.find((item) => item.id === current.previous)
+        : undefined
+      entry = previous ?? draw(entries, shuffle)
+    } else if (!explicit && index >= 0) {
+      entry = entries[(index + (reverse ? -1 : 1) + entries.length) % entries.length]
+    }
+    if (entry.id !== current.id || explicit) {
+      if (shuffle) {
+        remember(shuffle, entry.id)
+        await write([store], (tx) => tx.objectStore(store).put(shuffle, 'shuffle'))
+      }
       saveSelection({
         scope: list.scope,
         id: entry.id,
+        shuffled: !!shuffle,
         previous: current.id,
         at: Date.now(),
       })
+    }
     return entry
   })
 }
